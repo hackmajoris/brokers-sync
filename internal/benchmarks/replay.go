@@ -40,13 +40,11 @@ func day(t time.Time) time.Time {
 
 // Replay buys index units with every flow at the close of the first candle on
 // or after the flow's day (the last close for flows after the data ends), and
-// sells units on withdrawals without ever going below zero units. Candles must
-// be sorted by time.
+// sells units on withdrawals without ever going below zero units. Flows and
+// candles must be non-empty and sorted by time; flows after now's month are
+// ignored.
 func Replay(flows []stats.CashFlow, candles []prices.Candle, now time.Time) Result {
 	var res Result
-	if len(flows) == 0 {
-		return res
-	}
 	days := make([]time.Time, len(candles))
 	for i, c := range candles {
 		days[i] = day(time.Unix(c.Time, 0).UTC())
@@ -68,9 +66,7 @@ func Replay(flows []stats.CashFlow, candles []prices.Candle, now time.Time) Resu
 		for ; fi < len(flows) && day(flows[fi].Date).Before(next); fi++ {
 			f := flows[fi]
 			invested += f.Amount
-			if len(candles) > 0 {
-				units = max(0, units+f.Amount/closeOn(day(f.Date)))
-			}
+			units = max(0, units+f.Amount/closeOn(day(f.Date)))
 		}
 		for ci < len(days) && days[ci].Before(next) {
 			ci++
@@ -84,9 +80,7 @@ func Replay(flows []stats.CashFlow, candles []prices.Candle, now time.Time) Resu
 		v := units * candles[ci-1].Close
 		res.Series = append(res.Series, &v)
 	}
-	if len(candles) > 0 {
-		res.Value = units * candles[len(candles)-1].Close
-	}
+	res.Value = units * candles[len(candles)-1].Close
 	return res
 }
 

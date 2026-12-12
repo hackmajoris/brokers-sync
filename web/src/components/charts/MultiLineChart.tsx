@@ -14,7 +14,7 @@ interface MultiLineChartProps {
   series: MultiLineSeries[]
   endPoint?: { label: string; value: number; color: string }
   height?: number
-  formatValue?: (v: number) => string
+  formatValue: (v: number) => string
 }
 
 export function MultiLineChart({
@@ -24,8 +24,6 @@ export function MultiLineChart({
   height = 200,
   formatValue,
 }: MultiLineChartProps) {
-  const fmt = (v: number) => (formatValue ? formatValue(v) : `$${Math.round(v).toLocaleString()}`)
-
   const lineDatasets = series.map((s) => ({
     label: s.label,
     data: s.data,
@@ -76,7 +74,8 @@ export function MultiLineChart({
           ...((chartDefaults.plugins as Record<string, unknown>)["tooltip"] as object),
           filter: (item: TooltipItem<ChartType>) => item.raw != null,
           callbacks: {
-            label: (ctx: TooltipItem<ChartType>) => `${ctx.dataset.label}: ${fmt(Number(ctx.raw))}`,
+            label: (ctx: TooltipItem<ChartType>) =>
+              `${ctx.dataset.label}: ${formatValue(Number(ctx.raw))}`,
           },
         },
       },
@@ -86,11 +85,7 @@ export function MultiLineChart({
           ...chartDefaults.scales?.["y"],
           ticks: {
             ...((chartDefaults.scales?.["y"] as Record<string, unknown>)?.["ticks"] as object),
-            callback: (v: number | string) => {
-              const n = Number(v)
-              if (formatValue) return formatValue(n)
-              return n >= 1000 ? "$" + (n / 1000).toFixed(0) + "k" : "$" + n
-            },
+            callback: (v: number | string) => formatValue(Number(v)),
           },
         },
       },

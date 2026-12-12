@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"errors"
+	"fmt"
 	"strings"
 	"sync"
 	"testing"
@@ -18,8 +19,14 @@ func benchFlows() []stats.CashFlow {
 	return []stats.CashFlow{{Date: time.Date(2025, 3, 3, 0, 0, 0, 0, time.UTC), Amount: 1000}}
 }
 
+// candlesFetcher fails any request outside the 1y daily window that covers a
+// March 2025 first flow in June 2025: a shorter range would put flows before
+// the data, and weekly bars would misprice deposits.
 func candlesFetcher(fail map[string]bool) func(context.Context, string, string, string) ([]prices.Candle, error) {
-	return func(_ context.Context, symbol, _, _ string) ([]prices.Candle, error) {
+	return func(_ context.Context, symbol, rng, interval string) ([]prices.Candle, error) {
+		if rng != "1y" || interval != "1d" {
+			return nil, fmt.Errorf("range %s interval %s, want 1y 1d", rng, interval)
+		}
 		if fail[symbol] {
 			return nil, errors.New("boom")
 		}
@@ -42,12 +49,18 @@ func TestBuildBenchmarksAllIndicesOnSuccess(t *testing.T) {
 		if idx.Value != 1200 {
 			t.Errorf("%s value = %v, want 1200 (1000 at 100, now 120)", idx.Symbol, idx.Value)
 		}
+		if len(b.Series[idx.Symbol]) != len(b.Months) {
+			t.Errorf("%s series has %d points for %d months; the chart needs them aligned", idx.Symbol, len(b.Series[idx.Symbol]), len(b.Months))
+		}
 	}
 	if got := strings.Join(syms, ","); got != "^GSPC,^IXIC,VWCE.DE" {
 		t.Errorf("indices = %s, want ^GSPC,^IXIC,VWCE.DE", got)
 	}
-	if len(logs) != 0 {
-		t.Errorf("unexpected logs: %v", logs)
+	if len(b.Months) != 4 || b.InvestedSeries[len(b.InvestedSeries)-1] != 1000 {
+		t.Errorf("months %v invested %v, want Mar..Jun ending at the 1000 deposited", b.Months, b.InvestedSeries)
+	}
+	if len(logs) != 1 || logs[0] != "fetching benchmarks…" {
+		t.Errorf("logs = %v, want only the fetch progress line", logs)
 	}
 }
 
@@ -67,8 +80,8 @@ func TestBuildBenchmarksFailedFetchDroppedAndWarned(t *testing.T) {
 	if _, ok := b.Series["^IXIC"]; ok {
 		t.Error("failed ^IXIC still has a series")
 	}
-	if len(logs) != 1 || logs[0] != "warning: benchmark Nasdaq fetch failed" {
-		t.Errorf("logs = %v, want one Nasdaq warning", logs)
+	if len(logs) != 2 || logs[1] != "warning: benchmark Nasdaq fetch failed: boom" {
+		t.Errorf("logs = %v, want one Nasdaq warning with the cause", logs)
 	}
 }
 
@@ -109,7 +122,7 @@ func TestBuildBenchmarksEmptyCandlesTreatedAsFailure(t *testing.T) {
 	if _, ok := b.Series["VWCE.DE"]; ok {
 		t.Error("empty VWCE.DE still has a series")
 	}
-	if len(logs) != 1 || logs[0] != "warning: benchmark VWCE fetch failed" {
-		t.Errorf("logs = %v, want one VWCE warning", logs)
+	if len(logs) != 2 || logs[1] != "warning: benchmark VWCE returned no data" {
+		t.Errorf("logs = %v, want one VWCE no-data warning", logs)
 	}
 }

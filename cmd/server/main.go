@@ -517,6 +517,7 @@ func buildBenchmarks(flows []stats.CashFlow, now time.Time, fetch func(ctx conte
 	if len(flows) == 0 {
 		return nil
 	}
+	logf("fetching benchmarks…")
 	rng := benchmarks.RangeFor(flows[0].Date, now)
 	type fetched struct {
 		candles []prices.Candle
@@ -536,8 +537,12 @@ func buildBenchmarks(flows []stats.CashFlow, now time.Time, fetch func(ctx conte
 
 	results := map[string]benchmarks.Result{}
 	for i, idx := range benchmarks.Indices {
-		if got[i].err != nil || len(got[i].candles) == 0 {
-			logf(fmt.Sprintf("warning: benchmark %s fetch failed", idx.Label))
+		if got[i].err != nil {
+			logf(fmt.Sprintf("warning: benchmark %s fetch failed: %v", idx.Label, got[i].err))
+			continue
+		}
+		if len(got[i].candles) == 0 {
+			logf(fmt.Sprintf("warning: benchmark %s returned no data", idx.Label))
 			continue
 		}
 		results[idx.Symbol] = benchmarks.Replay(flows, got[i].candles, now)

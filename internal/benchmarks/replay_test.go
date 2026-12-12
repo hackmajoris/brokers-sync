@@ -78,6 +78,26 @@ func TestReplay_WithdrawalBeyondHoldingsClampsUnitsButInvestedKeepsFullWithdrawa
 	near(t, "invested", res.Invested[len(res.Invested)-1], -500)
 }
 
+// Yahoo's latest bar can lag the newest statement row (holiday, delayed feed);
+// such a deposit must still be invested, at the last known close, instead of
+// being dropped or crashing the upload.
+func TestReplay_FlowAfterLastCandleBuysAtLastClose(t *testing.T) {
+	candles := []prices.Candle{
+		candle("2025-03-03", 100),
+		candle("2025-03-04", 120),
+	}
+	flows := []stats.CashFlow{
+		flow("2025-03-03", 1000),
+		flow("2025-03-10", 600),
+	}
+	res := benchmarks.Replay(flows, candles, date("2025-03-10"))
+	near(t, "value", res.Value, 1800)
+	if len(res.Series) != 1 || res.Series[0] == nil {
+		t.Fatalf("series: got %v, want one March entry", res.Series)
+	}
+	near(t, "march", *res.Series[0], 1800)
+}
+
 // Money deposited before the index history starts is invested at the first
 // available close, while months with no index data yet stay empty instead of
 // showing a made-up value.

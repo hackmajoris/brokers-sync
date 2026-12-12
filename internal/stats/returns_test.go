@@ -182,14 +182,6 @@ func benchmarkFlowsFor(txs []model.Transaction, fxRates map[string]float64) []st
 	return stats.BenchmarkFlows(l, txs, fxRates)
 }
 
-func sumFlows(flows []stats.CashFlow) float64 {
-	var s float64
-	for _, f := range flows {
-		s += f.Amount
-	}
-	return s
-}
-
 // A benchmark replay buys the index with every deposit and sells on every
 // withdrawal, so the sign must follow the money and amounts must be in base
 // currency (today's rates, same as the combined report's deposits).
@@ -229,8 +221,10 @@ func TestBenchmarkFlows_TransfersAtCostTradesIgnored(t *testing.T) {
 	near(t, "transfer out at FIFO cost", flows[1].Amount, -400, 1e-9)
 }
 
-// Moving shares between two of the user's own brokers is not new money; the
-// reconciled OUT and IN must cancel so the index isn't bought twice.
+// Moving shares between two of the user's own brokers is not new money. The
+// reconciled OUT and IN are dropped rather than replayed: the OUT comes first
+// and is valued at arrival, so it could sell more index units than held, get
+// clamped at zero, and let the IN buy the index back for free.
 func TestBenchmarkFlows_OwnBrokerTransferNetsOut(t *testing.T) {
 	flows := benchmarkFlowsFor([]model.Transaction{
 		{Date: d("2025-01-01"), Broker: "revolut", Type: model.TxDeposit, Currency: "USD", Net: 500},
@@ -239,8 +233,36 @@ func TestBenchmarkFlows_OwnBrokerTransferNetsOut(t *testing.T) {
 		{Date: d("2025-06-04"), Broker: "ibkr", Type: model.TxTransferIn, Symbol: "AAPL", Currency: "USD", Quantity: 2, Net: 640},
 	}, map[string]float64{"USD": 0.9})
 
-	if len(flows) != 3 {
-		t.Fatalf("got %d flows, want 3: %+v", len(flows), flows)
+	if len(flows) != 1 {
+		t.Fatalf("got %d flows, want only the deposit: %+v", len(flows), flows)
 	}
-	near(t, "net invested equals the deposit only", sumFlows(flows), 450, 1e-6)
+	near(t, "net invested equals the deposit only", flows[0].Amount, 450, 1e-6)
+}
+
+// The replay clamps units at zero, so a withdrawal processed before a same-day
+// deposit would be lost. Sorting by date must keep same-day flows in statement
+// order.
+func TestBenchmarkFlows_SameDayFlowsKeepStatementOrder(t *testing.T) {
+	var txs []model.Transaction
+	for i := 1; i <= 10; i++ {
+		txs = append(txs,
+			model.Transaction{Date: d("2025-02-01"), Type: model.TxDeposit, Currency: "EUR", Net: float64(i)},
+			model.Transaction{Date: d("2025-02-01"), Type: model.TxWithdrawal, Currency: "EUR", Net: -float64(i)},
+		)
+	}
+	txs = append(txs, model.Transaction{Date: d("2025-01-01"), Type: model.TxDeposit, Currency: "EUR", Net: 1000})
+	flows := stats.BenchmarkFlows(ledger.New(), txs, nil)
+
+	if len(flows) != 21 || flows[0].Amount != 1000 {
+		t.Fatalf("earlier deposit must sort first: %+v", flows[:1])
+	}
+	for i, f := range flows[1:] {
+		want := float64(i/2 + 1)
+		if i%2 == 1 {
+			want = -want
+		}
+		if f.Amount != want {
+			t.Fatalf("same-day flow %d: got %v, want %v (statement order lost)", i, f.Amount, want)
+		}
+	}
 }

@@ -8,13 +8,14 @@ Parses and normalizes transaction exports from multiple brokers into a unified l
 
 ## Features
 
-- **No account required** — upload a ZIP of your broker exports and get results instantly. No login, no data stored server-side; the backend only parses the CSVs and calls Yahoo Finance for live prices, then discards everything.
+- **No account required** — upload a ZIP of your broker exports and get results instantly. No login, no data stored server-side; the backend only parses the CSVs and calls Yahoo Finance for live prices and up to 10 years of daily index history, then discards everything.
 - **ZIP saved in your browser** — the uploaded file is cached in IndexedDB so you can re-process without re-uploading. All data is transient and stays in your browser session.
 - **Automatic broker detection** — drop any mix of exports into one ZIP; the format is inferred from the file headers automatically.
 - **Per-broker statistics** — all-time return, all-time realized P&L, YTD realized P&L, total dividends received, annualized return, top realized gainers, top realized losers, and open positions summary — broken down per broker and aggregated across all of them.
 - **Open positions** — quantity, average cost, cost basis, current market value, unrealized P&L (amount and %), portfolio allocation weight, and return since purchase.
 - **Live market data per position** — 52-week high/low range, trailing and forward P/E, and YTD/3-year/5-year price performance, fetched from Yahoo Finance.
 - **Fundamental indicators per position** — free cash flow, EV/EBITDA, debt-to-equity, and operating cash flow vs. net income (cash flow quality), each with a plain-language interpretation shown via an info popup on the column header.
+- **ROI vs Benchmarks** — on the Overview, every deposit, withdrawal and transfer is replayed into the S&P 500, Nasdaq and VWCE on its own date, showing what your money would be worth in each index today next to your actual total, with a monthly chart against net invested.
 - **Annual breakdown** — realized P&L, dividends, deposits, withdrawals, fees, buy volume, and sell volume — bucketed per calendar year.
 - **P&L statistics** — all-time and YTD realized gain/loss, FIFO lot matching, largest single winners and losers.
 - **Dividend statistics** — aggregated dividend income (all-time and YTD), annual dividend totals, year-over-year dividend progress, and per-symbol breakdown with gross amount, tax withheld, and net received.
@@ -195,6 +196,7 @@ internal/
   ledger/ledger.go        FIFO lot tracking, realized P&L, stock split adjustment
   stats/stats.go          Period aggregations, unrealized P&L enrichment
   prices/yahoo.go         Yahoo Finance chart API, parallel price fetch
+  benchmarks/replay.go    Replays cash flows into market indices for ROI vs Benchmarks
   output/report.go        JSON and CSV report writers
   watchlist/               Portfolio code generation and DynamoDB watchlist store
 web/                      React + Vite frontend (served by cmd/server)

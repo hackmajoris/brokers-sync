@@ -2,6 +2,7 @@ package output_test
 
 import (
 	"bytes"
+	"encoding/json"
 	"strings"
 	"testing"
 
@@ -29,10 +30,21 @@ func TestWriteJSON_IncludesBenchmarksWhenSet(t *testing.T) {
 	if err := output.WriteJSON(&buf, r); err != nil {
 		t.Fatal(err)
 	}
-	for _, want := range []string{`"benchmarks"`, `"invested_series"`, `"^GSPC": [`, `null`} {
-		if !strings.Contains(buf.String(), want) {
-			t.Errorf("JSON missing %s:\n%s", want, buf.String())
-		}
+	var got struct {
+		Benchmarks *struct {
+			InvestedSeries []float64             `json:"invested_series"`
+			Series         map[string][]*float64 `json:"series"`
+		} `json:"benchmarks"`
+	}
+	if err := json.Unmarshal(buf.Bytes(), &got); err != nil {
+		t.Fatal(err)
+	}
+	if got.Benchmarks == nil || len(got.Benchmarks.InvestedSeries) != 1 {
+		t.Fatalf("benchmarks/invested_series missing:\n%s", buf.String())
+	}
+	s, ok := got.Benchmarks.Series["^GSPC"]
+	if !ok || len(s) != 1 || s[0] != nil {
+		t.Errorf("a month without index data must serialize as null so the chart leaves a gap, got:\n%s", buf.String())
 	}
 }
 

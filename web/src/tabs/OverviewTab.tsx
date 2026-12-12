@@ -46,7 +46,7 @@ export function OverviewTab({ data, accent }: Props) {
 
   const bm = data.benchmarks
   const invested = bm?.investedSeries[bm.investedSeries.length - 1] ?? 0
-  const roi = (v: number) => (invested > 0 ? ((v - invested) / invested) * 100 : 0)
+  const roi = (v: number) => ((v - invested) / invested) * 100
   const signed = (n: number, f: (v: number) => string) => `${n >= 0 ? "+" : "−"}${f(Math.abs(n))}`
 
   const periodRows = [
@@ -235,13 +235,14 @@ export function OverviewTab({ data, accent }: Props) {
           >
             {bm.indices.map((idx) => {
               const gap = idx.value - totalAmount
-              const pts = roi(idx.value) - roi(totalAmount)
+              const pts =
+                invested > 0 ? signed(roi(idx.value) - roi(totalAmount), (v) => fmt(v, 1)) : "n/a"
               return (
                 <StatCard
                   key={idx.symbol}
                   label={idx.label}
                   value={fmtCurrency(idx.value, data.baseCurrency)}
-                  sub={`you ${fmtCurrency(totalAmount, data.baseCurrency)} · ${signed(gap, (v) => fmtCurrency(v, data.baseCurrency))} · ${signed(pts, (v) => fmt(v, 1))} pts`}
+                  sub={`you ${fmtCurrency(totalAmount, data.baseCurrency)} · ${signed(gap, (v) => fmtCurrency(v, data.baseCurrency))} · ${pts} pts`}
                   subColor={gap > 0 ? "#f87171" : "#34d399"}
                 />
               )
