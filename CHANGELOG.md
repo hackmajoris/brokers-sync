@@ -2,6 +2,11 @@
 
 Release notes for each version, newest first. Generated from GitHub releases.
 
+## [v0.23.2] - 2026-12-12
+
+**Bug Fixes**
+- benchmark back to replaying deposits 1eec561
+
 ## [v0.23.1] - 2026-12-12
 
 **Bug Fixes**
