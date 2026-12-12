@@ -14,7 +14,7 @@ import { InfoTooltip } from "../components/ui/InfoTooltip"
 const BENCHMARK_COLORS = ["#60a5fa", "#a78bfa", "#fbbf24"]
 
 const BENCHMARK_INFO =
-  "Every deposit and withdrawal, plus transfers in/out at cost, replayed into each index on its own date. FX moves are ignored: flows are converted at today's rates. S&P 500 and Nasdaq are price indices (no dividends); VWCE is accumulating, so it includes them."
+  "Every deposit and withdrawal, plus transfers in/out at cost (moves between your own brokers excluded), replayed into each index on its own date. FX moves are ignored: flows are converted at today's rates. S&P 500 and Nasdaq are price indices (no dividends); VWCE is accumulating, so it includes them."
 
 interface Props {
   data: PortfolioData

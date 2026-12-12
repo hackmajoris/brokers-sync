@@ -1,20 +1,42 @@
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useLayoutEffect, useRef, useState } from "react"
 
 interface Props {
   text: string
 }
 
+const WIDTH = 240
+const MARGIN = 16
+
 export function InfoTooltip({ text }: Props) {
   const [open, setOpen] = useState(false)
+  const [box, setBox] = useState({ top: 0, left: 0, width: WIDTH })
   const ref = useRef<HTMLSpanElement>(null)
+
+  useLayoutEffect(() => {
+    if (!open || !ref.current) return
+    const r = ref.current.getBoundingClientRect()
+    const vw = document.documentElement.clientWidth
+    const width = Math.min(WIDTH, vw - 2 * MARGIN)
+    const left = Math.min(Math.max(r.right - width, MARGIN), vw - MARGIN - width)
+    setBox({ top: r.bottom + 6, left, width })
+  }, [open])
 
   useEffect(() => {
     if (!open) return
     function onClickOutside(e: MouseEvent) {
       if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false)
     }
+    function close() {
+      setOpen(false)
+    }
     document.addEventListener("mousedown", onClickOutside)
-    return () => document.removeEventListener("mousedown", onClickOutside)
+    window.addEventListener("scroll", close, true)
+    window.addEventListener("resize", close)
+    return () => {
+      document.removeEventListener("mousedown", onClickOutside)
+      window.removeEventListener("scroll", close, true)
+      window.removeEventListener("resize", close)
+    }
   }, [open])
 
   return (
@@ -48,10 +70,10 @@ export function InfoTooltip({ text }: Props) {
         <div
           onClick={(e) => e.stopPropagation()}
           style={{
-            position: "absolute",
-            top: "150%",
-            right: 0,
-            width: 240,
+            position: "fixed",
+            top: box.top,
+            left: box.left,
+            width: box.width,
             background: "var(--tooltip)",
             border: "1px solid var(--border-2)",
             borderRadius: 8,
