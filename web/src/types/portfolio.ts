@@ -159,6 +159,20 @@ export interface RawPortfolio {
   dividends_by_symbol: RawDividendBySymbol[]
   dividends_by_month?: { label: string; dividends_net: number }[]
   transactions?: RawTransaction[]
+  benchmarks?: RawBenchmarks
+}
+
+export interface BenchmarkIndex {
+  symbol: string
+  label: string
+  value: number
+}
+
+export interface RawBenchmarks {
+  indices: BenchmarkIndex[]
+  months: string[]
+  invested_series: number[]
+  series: Record<string, (number | null)[]>
 }
 
 // ── Presentation model ────────────────────────────────────────────────────────
@@ -334,4 +348,12 @@ export interface PortfolioData {
   topDivs: DividendBySymbol[]
   divsByMonth: { label: string; divs: number }[]
   transactions: Transaction[]
+  benchmarks?: Benchmarks
+}
+
+export interface Benchmarks {
+  indices: BenchmarkIndex[]
+  months: string[]
+  investedSeries: number[]
+  series: Record<string, (number | null)[]>
 }

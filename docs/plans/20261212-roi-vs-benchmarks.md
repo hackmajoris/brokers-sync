@@ -132,10 +132,10 @@
 - Modify: `web/src/services/portfolioService.ts`
 - Create: `web/src/components/charts/MultiLineChart.tsx`
 
-- [ ] add `RawBenchmarks` (optional on `RawPortfolio`) and camelCase `Benchmarks` (optional on `PortfolioData`) types
-- [ ] map `raw.benchmarks` → `benchmarks` in `mapRawPortfolio`
-- [ ] create `MultiLineChart` (Chart.js via `useChart`, `chartDefaults`): multiple named series, optional dashed series, optional single end-point series, tooltip showing all values per label; `LineChart` unchanged
-- [ ] run `make check-web` - must pass before task 6
+- [x] add `RawBenchmarks` (optional on `RawPortfolio`) and camelCase `Benchmarks` (optional on `PortfolioData`) types
+- [x] map `raw.benchmarks` → `benchmarks` in `mapRawPortfolio`
+- [x] create `MultiLineChart` (Chart.js via `useChart`, `chartDefaults`): multiple named series, optional dashed series, optional single end-point series, tooltip showing all values per label; `LineChart` unchanged
+- [x] run `make check-web` - must pass before task 6
 
 ### Task 6: Overview "ROI vs Benchmarks" section and mock data
 

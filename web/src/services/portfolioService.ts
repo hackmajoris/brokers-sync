@@ -344,5 +344,11 @@ export function mapRawPortfolio(raw: RawPortfolio): PortfolioData {
       divs: m.dividends_net,
     })),
     transactions: raw.transactions ?? [],
+    benchmarks: raw.benchmarks && {
+      indices: raw.benchmarks.indices,
+      months: raw.benchmarks.months,
+      investedSeries: raw.benchmarks.invested_series,
+      series: raw.benchmarks.series,
+    },
   }
 }
