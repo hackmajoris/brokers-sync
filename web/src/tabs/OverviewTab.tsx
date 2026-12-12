@@ -14,7 +14,7 @@ import { InfoTooltip } from "../components/ui/InfoTooltip"
 const BENCHMARK_COLORS = ["#60a5fa", "#a78bfa", "#fbbf24"]
 
 const BENCHMARK_INFO =
-  "Every deposit and withdrawal, plus transfers in/out at cost (moves between your own brokers excluded), replayed into each index on its own date. FX moves are ignored: flows are converted at today's rates. S&P 500 and Nasdaq are price indices (no dividends); VWCE is accumulating, so it includes them."
+  "Every purchase (and every position transferred in from outside your data, at cost) buys the index instead, on the same date at that day's index price, and is held until today. Sells are not replayed: your side is open positions now plus everything you got back from sells. Gains are on the total amount invested. Dividends are not counted on your side. FX moves are ignored: amounts are converted at today's rates. S&P 500 and Nasdaq are price indices; VWCE is accumulating."
 
 interface Props {
   data: PortfolioData
@@ -46,8 +46,14 @@ export function OverviewTab({ data, accent }: Props) {
 
   const bm = data.benchmarks
   const invested = bm?.investedSeries[bm.investedSeries.length - 1] ?? 0
+  const you = totalMV + (bm?.proceeds ?? 0)
   const roi = (v: number) => ((v - invested) / invested) * 100
   const signed = (n: number, f: (v: number) => string) => `${n >= 0 ? "+" : ""}${f(n)}`
+  const cur = (v: number) => fmtCurrency(v, data.baseCurrency)
+  const gainText = (v: number) =>
+    invested > 0
+      ? `${signed(v - invested, cur)} (${signed(roi(v), (p) => fmt(p, 1))}%)`
+      : signed(v - invested, cur)
 
   const periodRows = [
     { label: "All Time", d: data.allTime },
@@ -234,16 +240,15 @@ export function OverviewTab({ data, accent }: Props) {
             }}
           >
             {bm.indices.map((idx) => {
-              const gap = idx.value - totalAmount
-              const pts =
-                invested > 0 ? signed(roi(idx.value) - roi(totalAmount), (v) => fmt(v, 1)) : "n/a"
+              const diff = you - idx.value
+              const pts = invested > 0 ? signed(roi(you) - roi(idx.value), (v) => fmt(v, 1)) : "n/a"
               return (
                 <StatCard
                   key={idx.symbol}
                   label={idx.label}
-                  value={fmtCurrency(idx.value, data.baseCurrency)}
-                  sub={`you ${fmtCurrency(totalAmount, data.baseCurrency)} · ${signed(gap, (v) => fmtCurrency(v, data.baseCurrency))} · ${pts} pts`}
-                  subColor={gap > 0 ? "#f87171" : "#34d399"}
+                  value={gainText(idx.value)}
+                  sub={`you ${gainText(you)} · ${diff >= 0 ? "ahead" : "behind"} by ${cur(Math.abs(diff))} · ${pts} pts`}
+                  subColor={diff >= 0 ? "#34d399" : "#f87171"}
                 />
               )
             })}
@@ -258,7 +263,7 @@ export function OverviewTab({ data, accent }: Props) {
               })),
               { label: "Invested", data: bm.investedSeries, color: "#8b8fa3", dashed: true },
             ]}
-            endPoint={{ label: "You (today)", value: totalAmount, color: accent }}
+            endPoint={{ label: "You (today)", value: you, color: accent }}
             height={220}
             formatValue={(v) => fmtK(v, data.baseCurrency)}
           />

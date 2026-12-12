@@ -31,11 +31,14 @@ type Report struct {
 }
 
 // Benchmarks holds index replays aligned on Months; Series is keyed by index symbol.
+// Proceeds is what the user got back from sells and outward transfers, which
+// the replay never sells: the user's side is open positions plus Proceeds.
 type Benchmarks struct {
 	Indices        []BenchmarkIndex      `json:"indices"`
 	Months         []string              `json:"months"`
 	InvestedSeries []float64             `json:"invested_series"`
 	Series         map[string][]*float64 `json:"series"`
+	Proceeds       float64               `json:"proceeds"`
 }
 
 type BenchmarkIndex struct {

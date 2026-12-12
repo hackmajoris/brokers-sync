@@ -1,6 +1,7 @@
 package stats
 
 import (
+	"math"
 	"sort"
 	"time"
 
@@ -23,19 +24,20 @@ type CashFlow struct {
 	Amount float64
 }
 
-// BenchmarkFlows returns the money the user put into (positive) or took out of
-// (negative) their brokers, in base currency at today's fxRates, ordered by
-// date. Transfers count at their ledger value so positions carried in from
-// another broker are treated as invested money. A transfer between two of the
-// user's own brokers (an OUT and IN paired by ledger.ReconcileTransfers) is
-// dropped: the money never left, and replaying the OUT before the
-// IN could sell more index units than held. Trades, dividends and fees are not
-// flows.
-func BenchmarkFlows(l *ledger.Ledger, txs []model.Transaction, fxRates map[string]float64) []CashFlow {
-	var flows []CashFlow
+// BenchmarkFlows returns every purchase as a positive flow, in base currency at
+// today's fxRates and ordered by date, plus the proceeds the user took back out
+// of their positions. Positions carried in from outside the dataset count as
+// purchases at their ledger value; positions moved out of it count as proceeds.
+// A transfer between two of the user's own brokers (paired by
+// ledger.ReconcileTransfers) is skipped: its original BUY is already a flow.
+// Sells are not replayed, so the index keeps every purchase to the end.
+func BenchmarkFlows(l *ledger.Ledger, txs []model.Transaction, fxRates map[string]float64) (flows []CashFlow, proceeds float64) {
 	for _, tx := range txs {
-		if tx.Type == model.TxDeposit || tx.Type == model.TxWithdrawal {
-			flows = append(flows, CashFlow{Date: tx.Date, Amount: toBase(tx.Net, tx.Currency, fxRates)})
+		switch tx.Type {
+		case model.TxBuy:
+			flows = append(flows, CashFlow{Date: tx.Date, Amount: math.Abs(toBase(tx.Net, tx.Currency, fxRates))})
+		case model.TxSell:
+			proceeds += math.Abs(toBase(tx.Net, tx.Currency, fxRates))
 		}
 	}
 	for _, t := range l.TransfersIn {
@@ -45,11 +47,11 @@ func BenchmarkFlows(l *ledger.Ledger, txs []model.Transaction, fxRates map[strin
 	}
 	for _, t := range l.TransfersOut {
 		if !t.Reconciled {
-			flows = append(flows, CashFlow{Date: t.Date, Amount: -toBase(t.Value, t.Currency, fxRates)})
+			proceeds += toBase(t.Value, t.Currency, fxRates)
 		}
 	}
 	sort.SliceStable(flows, func(i, j int) bool { return flows[i].Date.Before(flows[j].Date) })
-	return flows
+	return flows, proceeds
 }
 
 // SubPeriodReturn computes the return for a single sub-period using the IBKR

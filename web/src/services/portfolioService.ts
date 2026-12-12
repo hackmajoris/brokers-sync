@@ -349,6 +349,7 @@ export function mapRawPortfolio(raw: RawPortfolio): PortfolioData {
       months: raw.benchmarks.months,
       investedSeries: raw.benchmarks.invested_series,
       series: raw.benchmarks.series,
+      proceeds: raw.benchmarks.proceeds,
     },
   }
 }
