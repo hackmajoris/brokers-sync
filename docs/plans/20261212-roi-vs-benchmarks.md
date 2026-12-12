@@ -119,11 +119,11 @@
 - Modify: `cmd/server/main.go`
 - Create: `cmd/server/benchmarks_test.go`
 
-- [ ] add `buildBenchmarks(flows []stats.CashFlow, now time.Time, fetch func(ctx context.Context, symbol, rng, interval string) ([]prices.Candle, error), logf func(string)) *output.Benchmarks`: returns nil without fetching when no flows; goroutines only collect `(candles, err)` per index; after `wg.Wait()` logs `warning: benchmark <label> fetch failed` per failure, replays the rest, calls `output.BuildBenchmarks`
-- [ ] call it in `handleUpload` after `RecalcGainPct(&combinedStats)` with `stats.BenchmarkFlows(combinedLedger, txs, fxRates)`, `prices.FetchHistory` and `logf`; set `report.Benchmarks`
-- [ ] write tests with fake fetcher: all 3 indices present on success
-- [ ] write tests: one failing fetch → that index dropped and warning logged; no flows → nil and fetcher never called
-- [ ] run `make test` and `make lint` - must pass before task 5
+- [x] add `buildBenchmarks(flows []stats.CashFlow, now time.Time, fetch func(ctx context.Context, symbol, rng, interval string) ([]prices.Candle, error), logf func(string)) *output.Benchmarks`: returns nil without fetching when no flows; goroutines only collect `(candles, err)` per index; after `wg.Wait()` logs `warning: benchmark <label> fetch failed` per failure, replays the rest, calls `output.BuildBenchmarks` (an empty candle list is treated as a failed fetch, since replaying it would report a 0 value)
+- [x] call it in `handleUpload` after `RecalcGainPct(&combinedStats)` with `stats.BenchmarkFlows(combinedLedger, txs, fxRates)`, `prices.FetchHistory` and `logf`; set `report.Benchmarks`
+- [x] write tests with fake fetcher: all 3 indices present on success
+- [x] write tests: one failing fetch → that index dropped and warning logged; no flows → nil and fetcher never called
+- [x] run `make test` and `make lint` - must pass before task 5
 
 ### Task 5: Web types, mapping and MultiLineChart
 

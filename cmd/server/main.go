@@ -16,8 +16,10 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
+	"brokers-sync/internal/benchmarks"
 	"brokers-sync/internal/ledger"
 	"brokers-sync/internal/model"
 	"brokers-sync/internal/output"
@@ -503,8 +505,44 @@ func handleUpload(w http.ResponseWriter, r *http.Request) {
 	}
 
 	report := output.Build(combinedStats, combinedLedger.Realized, brokerReports, txs)
+	report.Benchmarks = buildBenchmarks(stats.BenchmarkFlows(combinedLedger, txs, fxRates), time.Now(), prices.FetchHistory, logf)
 
 	sseEvent(w, map[string]any{"type": "done", "success": true, "report": report})
+}
+
+// buildBenchmarks fetches every index concurrently and replays flows against
+// the ones that succeeded. logf is called only after all fetches finish
+// because the SSE writer is not goroutine-safe.
+func buildBenchmarks(flows []stats.CashFlow, now time.Time, fetch func(ctx context.Context, symbol, rng, interval string) ([]prices.Candle, error), logf func(string)) *output.Benchmarks {
+	if len(flows) == 0 {
+		return nil
+	}
+	rng := benchmarks.RangeFor(flows[0].Date, now)
+	type fetched struct {
+		candles []prices.Candle
+		err     error
+	}
+	got := make([]fetched, len(benchmarks.Indices))
+	var wg sync.WaitGroup
+	for i, idx := range benchmarks.Indices {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			c, err := fetch(context.Background(), idx.Symbol, rng, "1d")
+			got[i] = fetched{c, err}
+		}()
+	}
+	wg.Wait()
+
+	results := map[string]benchmarks.Result{}
+	for i, idx := range benchmarks.Indices {
+		if got[i].err != nil || len(got[i].candles) == 0 {
+			logf(fmt.Sprintf("warning: benchmark %s fetch failed", idx.Label))
+			continue
+		}
+		results[idx.Symbol] = benchmarks.Replay(flows, got[i].candles, now)
+	}
+	return output.BuildBenchmarks(results)
 }
 
 // handleSearch proxies Yahoo's symbol search for the autocomplete dropdown.
