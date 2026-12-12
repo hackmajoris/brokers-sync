@@ -4,6 +4,8 @@ import (
 	"testing"
 	"time"
 
+	"brokers-sync/internal/ledger"
+	"brokers-sync/internal/model"
 	"brokers-sync/internal/stats"
 )
 
@@ -169,4 +171,76 @@ func TestMWR_MultipleFlows(t *testing.T) {
 
 	mwr := stats.MWRModifiedDietz(1000, 1620, flows, start, end)
 	near(t, "MWR multiple flows", mwr*100, expected, 0.01)
+}
+
+// ---- BenchmarkFlows ----
+
+func benchmarkFlowsFor(txs []model.Transaction, fxRates map[string]float64) []stats.CashFlow {
+	txs = ledger.ReconcileTransfers(txs)
+	l := ledger.New()
+	l.Process(txs)
+	return stats.BenchmarkFlows(l, txs, fxRates)
+}
+
+func sumFlows(flows []stats.CashFlow) float64 {
+	var s float64
+	for _, f := range flows {
+		s += f.Amount
+	}
+	return s
+}
+
+// A benchmark replay buys the index with every deposit and sells on every
+// withdrawal, so the sign must follow the money and amounts must be in base
+// currency (today's rates, same as the combined report's deposits).
+func TestBenchmarkFlows_DepositAndWithdrawalSignsAndFX(t *testing.T) {
+	fx := map[string]float64{"USD": 0.9, "EUR": 1}
+	flows := benchmarkFlowsFor([]model.Transaction{
+		{Date: d("2025-03-01"), Type: model.TxWithdrawal, Currency: "EUR", Net: -200},
+		{Date: d("2025-01-01"), Type: model.TxDeposit, Currency: "USD", Net: 1000},
+	}, fx)
+
+	if len(flows) != 2 {
+		t.Fatalf("got %d flows, want 2", len(flows))
+	}
+	if !flows[0].Date.Equal(d("2025-01-01")) {
+		t.Errorf("flows not sorted by date: first is %v", flows[0].Date)
+	}
+	near(t, "deposit in base", flows[0].Amount, 900, 1e-9)
+	near(t, "withdrawal in base", flows[1].Amount, -200, 1e-9)
+}
+
+// Shares carried in from another broker were bought with the user's money
+// elsewhere; counting them as free would make the index look worse than it is.
+// Trades and income move money inside the account and must not be replayed.
+func TestBenchmarkFlows_TransfersAtCostTradesIgnored(t *testing.T) {
+	flows := benchmarkFlowsFor([]model.Transaction{
+		{Date: d("2025-01-01"), Type: model.TxTransferIn, Symbol: "VWCE", Currency: "EUR", Quantity: 10, Net: 1000},
+		{Date: d("2025-02-01"), Type: model.TxBuy, Symbol: "AAPL", Currency: "EUR", Quantity: 1, Net: -150},
+		{Date: d("2025-03-01"), Type: model.TxSell, Symbol: "AAPL", Currency: "EUR", Quantity: 1, Net: 180},
+		{Date: d("2025-04-01"), Type: model.TxDividend, Symbol: "VWCE", Currency: "EUR", Net: 5},
+		{Date: d("2025-05-01"), Type: model.TxTransferOut, Symbol: "VWCE", Currency: "EUR", Quantity: 4},
+	}, nil)
+
+	if len(flows) != 2 {
+		t.Fatalf("got %d flows, want 2 (transfers only): %+v", len(flows), flows)
+	}
+	near(t, "transfer in at carried cost", flows[0].Amount, 1000, 1e-9)
+	near(t, "transfer out at FIFO cost", flows[1].Amount, -400, 1e-9)
+}
+
+// Moving shares between two of the user's own brokers is not new money; the
+// reconciled OUT and IN must cancel so the index isn't bought twice.
+func TestBenchmarkFlows_OwnBrokerTransferNetsOut(t *testing.T) {
+	flows := benchmarkFlowsFor([]model.Transaction{
+		{Date: d("2025-01-01"), Broker: "revolut", Type: model.TxDeposit, Currency: "USD", Net: 500},
+		{Date: d("2025-01-02"), Broker: "revolut", Type: model.TxBuy, Symbol: "AAPL", Currency: "USD", Quantity: 2, Net: -500},
+		{Date: d("2025-06-01"), Broker: "revolut", Type: model.TxTransferOut, Symbol: "AAPL", Currency: "USD", Quantity: 2},
+		{Date: d("2025-06-04"), Broker: "ibkr", Type: model.TxTransferIn, Symbol: "AAPL", Currency: "USD", Quantity: 2, Net: 640},
+	}, map[string]float64{"USD": 0.9})
+
+	if len(flows) != 3 {
+		t.Fatalf("got %d flows, want 3: %+v", len(flows), flows)
+	}
+	near(t, "net invested equals the deposit only", sumFlows(flows), 450, 1e-6)
 }

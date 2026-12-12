@@ -1,6 +1,12 @@
 package stats
 
-import "time"
+import (
+	"sort"
+	"time"
+
+	"brokers-sync/internal/ledger"
+	"brokers-sync/internal/model"
+)
 
 // SubPeriod is one performance interval for a TWR calculation.
 // A new sub-period begins at every cash flow event.
@@ -15,6 +21,28 @@ type SubPeriod struct {
 type CashFlow struct {
 	Date   time.Time
 	Amount float64
+}
+
+// BenchmarkFlows returns the money the user put into (positive) or took out of
+// (negative) their brokers, in base currency at today's fxRates, ordered by
+// date. Transfers count at their ledger value so positions carried in from
+// another broker are treated as invested money, and a transfer between two
+// of the user's own brokers nets out. Trades, dividends and fees are not flows.
+func BenchmarkFlows(l *ledger.Ledger, txs []model.Transaction, fxRates map[string]float64) []CashFlow {
+	var flows []CashFlow
+	for _, tx := range txs {
+		if tx.Type == model.TxDeposit || tx.Type == model.TxWithdrawal {
+			flows = append(flows, CashFlow{Date: tx.Date, Amount: toBase(tx.Net, tx.Currency, fxRates)})
+		}
+	}
+	for _, t := range l.TransfersIn {
+		flows = append(flows, CashFlow{Date: t.Date, Amount: toBase(t.Value, t.Currency, fxRates)})
+	}
+	for _, t := range l.TransfersOut {
+		flows = append(flows, CashFlow{Date: t.Date, Amount: -toBase(t.Value, t.Currency, fxRates)})
+	}
+	sort.SliceStable(flows, func(i, j int) bool { return flows[i].Date.Before(flows[j].Date) })
+	return flows
 }
 
 // SubPeriodReturn computes the return for a single sub-period using the IBKR

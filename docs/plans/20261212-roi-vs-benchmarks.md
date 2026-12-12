@@ -78,11 +78,11 @@
 - Modify: `internal/stats/returns.go`
 - Modify: `internal/stats/returns_test.go`
 
-- [ ] add `BenchmarkFlows` to `internal/stats/returns.go` (deposits/withdrawals via `toBase(tx.Net, ...)`, transfers from `l.TransfersIn/TransfersOut` `.Value`, `sort.SliceStable` by date)
-- [ ] write tests: deposit + withdrawal signs and conversion with today's rates
-- [ ] write tests: TRANSFER_IN +cost, TRANSFER_OUT −cost (transferred-in accounts are not free gains); BUY/SELL/DIVIDEND produce no flow
-- [ ] write tests: transfer between two own brokers (reconciled OUT + IN) nets to ~0
-- [ ] run `make test` - must pass before task 2
+- [x] add `BenchmarkFlows` to `internal/stats/returns.go` (deposits/withdrawals via `toBase(tx.Net, ...)`, transfers from `l.TransfersIn/TransfersOut` `.Value`, `sort.SliceStable` by date)
+- [x] write tests: deposit + withdrawal signs and conversion with today's rates
+- [x] write tests: TRANSFER_IN +cost, TRANSFER_OUT −cost (transferred-in accounts are not free gains); BUY/SELL/DIVIDEND produce no flow
+- [x] write tests: transfer between two own brokers (reconciled OUT + IN) nets to ~0
+- [x] run `make test` - must pass before task 2
 
 ### Task 2: Index replay core
 
