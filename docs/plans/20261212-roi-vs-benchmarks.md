@@ -156,10 +156,11 @@
 - [x] ➕ `mockService`: `benchmarks` split out of the `rawMock as RawPortfolio` cast (the JSON `series` object is not comparable with `Record<string, ...>`), then reattached with a checked assignment
 
 ### Task 7: Verify acceptance criteria
-- [ ] verify all requirements from Overview are implemented
-- [ ] verify edge cases: no flows, failed fetch, flows before index data, demo mode
-- [ ] run full test suite: `make test`
-- [ ] run `make lint` and `make check-web`
+- [x] verify all requirements from Overview are implemented — 3 indices in `benchmarks.Indices`; daily replay on exact flow dates (`Replay`, close-on-or-after); flows via `stats.BenchmarkFlows`; server wiring in `handleUpload`; Overview cards (index value, you = `totalAmount`, $ gap, ROI pts) + `MultiLineChart` with dashed invested line and "You (today)" point
+- [x] verify edge cases: no flows (`TestBuildBenchmarksNoFlowsSkipsFetch`, `TestBuildBenchmarks_NilWhenNoResults_SoReportOmitsSection`), failed fetch (`TestBuildBenchmarksFailedFetchDroppedAndWarned`, `TestBuildBenchmarks_FailedIndexSkipped_OthersKeepFixedOrder`), flows before index data (`TestReplay_FlowBeforeFirstCandle`), demo mode (`web/mock.json` benchmarks block, 77 aligned months for all 3 series; scaled by `SCALE` in `mockService.ts`; UI-only, verified by `make check-web`/`make build-web`, Safari check left to Post-Completion)
+- [x] ➕ added `TestBuildBenchmarksEmptyCandlesTreatedAsFailure` (`cmd/server/benchmarks_test.go`): the "empty candle list = failed fetch" rule from Task 4 had no test
+- [x] run full test suite: `make test` — passed
+- [x] run `make lint` and `make check-web` — lint 0 issues, check-web passed; `make build-web` also passed
 
 ### Task 8: [Final] Update documentation
 - [ ] update CLAUDE.md only if a new pattern was introduced

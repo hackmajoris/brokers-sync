@@ -90,3 +90,26 @@ func TestBuildBenchmarksNoFlowsSkipsFetch(t *testing.T) {
 		t.Errorf("fetcher called %d times, want 0", calls)
 	}
 }
+
+// Yahoo can answer without error but with no bars; replaying that would show a
+// 0 index value as if the index had lost everything, so it counts as a failure.
+func TestBuildBenchmarksEmptyCandlesTreatedAsFailure(t *testing.T) {
+	ok := candlesFetcher(nil)
+	fetch := func(ctx context.Context, symbol, rng, interval string) ([]prices.Candle, error) {
+		if symbol == "VWCE.DE" {
+			return nil, nil
+		}
+		return ok(ctx, symbol, rng, interval)
+	}
+	var logs []string
+	b := buildBenchmarks(benchFlows(), benchNow, fetch, func(s string) { logs = append(logs, s) })
+	if b == nil || len(b.Indices) != 2 {
+		t.Fatalf("benchmarks = %+v, want 2 indices", b)
+	}
+	if _, ok := b.Series["VWCE.DE"]; ok {
+		t.Error("empty VWCE.DE still has a series")
+	}
+	if len(logs) != 1 || logs[0] != "warning: benchmark VWCE fetch failed" {
+		t.Errorf("logs = %v, want one VWCE warning", logs)
+	}
+}
