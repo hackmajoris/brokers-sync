@@ -2,6 +2,11 @@
 
 Release notes for each version, newest first. Generated from GitHub releases.
 
+## [v0.23.1] - 2026-12-12
+
+**Bug Fixes**
+- benchmark replays purchases and compares gains from the user's side fad60fb
+
 ## [v0.23.0] - 2026-12-12
 
 **New Features**
