@@ -38,5 +38,6 @@ type Transaction struct {
 	FXRate     float64 // price currency → base currency (0 means unknown)
 	BrokerPnL  float64 // broker-reported realized P&L for sells (0 = not provided)
 	Liquidate  bool    // sell closes the ENTIRE remaining position (delisting write-off; stated Quantity unreliable)
+	PositionID string  // broker position a BUY/TRANSFER_IN opens (XTB); links a carried-in lot to its real BUY in an overlapping export
 	Notes      string
 }

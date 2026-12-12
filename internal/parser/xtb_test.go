@@ -1,7 +1,9 @@
 package parser
 
 import (
+	"io"
 	"math"
+	"os"
 	"path/filepath"
 	"testing"
 
@@ -59,6 +61,13 @@ func writeXTBFixture(t *testing.T) string {
 			{"My Trades", "Aaa", "AAA.DE", "STOCK", "", "6", "660", "", "100", "", "60"},
 		},
 	}
+	path := filepath.Join(t.TempDir(), "xtb.xlsx")
+	saveXTBSheets(t, f, path, sheets)
+	return path
+}
+
+func saveXTBSheets(t *testing.T, f *excelize.File, path string, sheets map[string][][]any) {
+	t.Helper()
 	for name, rows := range sheets {
 		if _, err := f.NewSheet(name); err != nil {
 			t.Fatal(err)
@@ -70,11 +79,68 @@ func writeXTBFixture(t *testing.T) string {
 			}
 		}
 	}
-	path := filepath.Join(t.TempDir(), "xtb.xlsx")
 	if err := f.SaveAs(path); err != nil {
 		t.Fatal(err)
 	}
-	return path
+}
+
+// An earlier export of the same account overlaps the fixture window and holds
+// the real BUY of AAA.DE position 100. Loaded together, that BUY and the
+// fixture's carried-in TRANSFER_IN would both open the lot, doubling holdings
+// (the bug seen with two overlapping XTB exports: 113 VWCE instead of 71).
+func TestLoadDirOverlappingXTBExportsOpenLotOnce(t *testing.T) {
+	dir := t.TempDir()
+	later := writeXTBFixture(t)
+	if err := os.Rename(later, filepath.Join(dir, "b_later.xlsx")); err != nil {
+		t.Fatal(err)
+	}
+
+	f := excelize.NewFile()
+	defer func() { _ = f.Close() }()
+	saveXTBSheets(t, f, filepath.Join(dir, "a_earlier.xlsx"), map[string][][]any{
+		"Closed Positions": {
+			{"Account number", "123"},
+			{"Closed Positions"},
+			{"Date from (UTC)", "2025-01-01 00:00:00"},
+			{"Date to (UTC)", "2026-01-15 00:00:00"},
+			{"Instrument", "Ticker", "Volume", "Open Time (UTC)", "Close Time (UTC)", "Profit/Loss", "Gross Profit", "Purchase Value", "Sale Value", "Commission", "Position ID"},
+		},
+		"Cash Operations": {
+			{"Account number", "123"},
+			{"Cash Operations"},
+			{"Date from (UTC)", "2025-01-01 00:00:00"},
+			{"Date to (UTC)", "2026-01-15 00:00:00"},
+			{"Type", "Instrument", "Ticker", "Category", "Time", "Amount", "ID", "Comment", "Product", "Position ID"},
+			{"Stock purchase", "Aaa", "AAA.DE", "STOCK", "2025-06-01 10:00:00", "-1000", "9", "OPEN BUY 10 @ 100.00", "My Trades", "100"},
+			{"Stock purchase", "Bbb", "BBB.DE", "STOCK", "2026-01-10 10:00:00", "-100", "1", "OPEN BUY 5 @ 20.00", "My Trades", "200"},
+		},
+		"Open Positions": {
+			{"Account number", "123"},
+			{"Open Positions"},
+			{"Product", "Instrument/Position", "Ticker", "Category", "Type", "Volume", "Value", "Current price", "Open price", "Open time (UTC)", "Gross Profit"},
+			{"My Trades", "100", "AAA.DE", "", "BUY", "10", "1000", "100", "100", "2025-06-01 10:00:00", "0"},
+			{"My Trades", "200", "BBB.DE", "", "BUY", "5", "100", "20", "20", "2026-01-10 10:00:00", "0"},
+		},
+	})
+
+	txs, err := LoadDir(dir, io.Discard)
+	if err != nil {
+		t.Fatalf("load: %v", err)
+	}
+	l := ledger.New()
+	l.Process(txs)
+
+	aaa := l.Positions["AAA.DE"]
+	if aaa == nil || math.Abs(aaa.Quantity-6) > 1e-9 || math.Abs(aaa.TotalCost-600) > 1e-9 {
+		t.Errorf("AAA.DE position = %+v, want 6 shares at cost 600", aaa)
+	}
+	// The real BUY wins over the carried-in lot: its purchase cash is inside
+	// the combined history, so it must show up as a BUY.
+	for _, tx := range txs {
+		if tx.Type == model.TxTransferIn {
+			t.Errorf("kept TRANSFER_IN %s although its BUY is loaded", tx.ID)
+		}
+	}
 }
 
 // A position bought before the export window must not be realized at zero

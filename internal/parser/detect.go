@@ -188,14 +188,31 @@ func NormalizeSymbols(txs []model.Transaction) {
 }
 
 // Dedup removes transactions with duplicate IDs, keeping the first occurrence.
-// Returns (kept, dropped).
+// It also drops a TRANSFER_IN that carries in a position whose real BUY is
+// present (an overlapping export of the same account), since both would open
+// the same lot. Returns (kept, dropped).
 func Dedup(txs []model.Transaction) (kept, dropped []model.Transaction) {
 	NormalizeSymbols(txs)
+	positionKey := func(tx model.Transaction) string {
+		return tx.Broker + "|" + tx.Account + "|" + tx.PositionID
+	}
+	bought := map[string]struct{}{}
+	for _, tx := range txs {
+		if tx.Type == model.TxBuy && tx.PositionID != "" {
+			bought[positionKey(tx)] = struct{}{}
+		}
+	}
 	seen := make(map[string]struct{}, len(txs))
 	for _, tx := range txs {
 		if _, ok := seen[tx.ID]; ok {
 			dropped = append(dropped, tx)
 			continue
+		}
+		if tx.Type == model.TxTransferIn && tx.PositionID != "" {
+			if _, ok := bought[positionKey(tx)]; ok {
+				dropped = append(dropped, tx)
+				continue
+			}
 		}
 		seen[tx.ID] = struct{}{}
 		kept = append(kept, tx)

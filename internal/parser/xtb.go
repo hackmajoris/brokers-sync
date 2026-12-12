@@ -85,8 +85,13 @@ func ParseXTB(path string) ([]model.Transaction, error) {
 		} else {
 			tx.ID = syntheticID(tx)
 		}
-		if i, ok := idx["Position ID"]; ok && tx.Type == model.TxSell && i < len(row) {
-			sellPositions[len(txs)] = strings.TrimSpace(row[i])
+		if i, ok := idx["Position ID"]; ok && i < len(row) {
+			switch tx.Type {
+			case model.TxSell:
+				sellPositions[len(txs)] = strings.TrimSpace(row[i])
+			case model.TxBuy:
+				tx.PositionID = strings.TrimSpace(row[i])
+			}
 		}
 		txs = append(txs, tx)
 	}
@@ -269,15 +274,16 @@ func xtbPreWindowLots(closed, open []xtbLot, windowStart time.Time, account stri
 		tx, ok := byPosition[lot.positionID]
 		if !ok {
 			tx = &model.Transaction{
-				ID:       "xtb|pos|" + lot.positionID,
-				Date:     lot.openTime,
-				Broker:   BrokerXTB,
-				Account:  account,
-				Type:     model.TxTransferIn,
-				Symbol:   lot.symbol,
-				Name:     lot.name,
-				Currency: "EUR",
-				Notes:    "XTB position " + lot.positionID + " opened before export window",
+				ID:         "xtb|pos|" + lot.positionID,
+				Date:       lot.openTime,
+				Broker:     BrokerXTB,
+				Account:    account,
+				Type:       model.TxTransferIn,
+				Symbol:     lot.symbol,
+				Name:       lot.name,
+				Currency:   "EUR",
+				PositionID: lot.positionID,
+				Notes:      "XTB position " + lot.positionID + " opened before export window",
 			}
 			byPosition[lot.positionID] = tx
 			order = append(order, lot.positionID)
