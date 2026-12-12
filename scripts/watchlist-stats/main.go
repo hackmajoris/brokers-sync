@@ -178,15 +178,15 @@ func unix(v int64) time.Time {
 
 func print(w io.Writer, s stats, top int) {
 	n := len(s.Accounts)
-	fmt.Fprintf(w, "Accounts        %d  (%d with stocks, %d empty)\n", n, n-s.Empty, s.Empty)
-	fmt.Fprintf(w, "Codes created   %d  (cap counter; includes expired lists)\n", s.CodesCreated)
-	fmt.Fprintf(w, "Stocks tracked  %d  (%d distinct symbols)\n", s.TotalStocks, len(s.Symbols))
+	_, _ = fmt.Fprintf(w, "Accounts        %d  (%d with stocks, %d empty)\n", n, n-s.Empty, s.Empty)
+	_, _ = fmt.Fprintf(w, "Codes created   %d  (cap counter; includes expired lists)\n", s.CodesCreated)
+	_, _ = fmt.Fprintf(w, "Stocks tracked  %d  (%d distinct symbols)\n", s.TotalStocks, len(s.Symbols))
 	if n-s.Empty > 0 {
-		fmt.Fprintf(w, "Avg per list    %.1f  (lists with stocks only)\n", float64(s.TotalStocks)/float64(n-s.Empty))
+		_, _ = fmt.Fprintf(w, "Avg per list    %.1f  (lists with stocks only)\n", float64(s.TotalStocks)/float64(n-s.Empty))
 	}
 
 	if len(s.Symbols) > 0 {
-		fmt.Fprintf(w, "\nMost tracked\n")
+		_, _ = fmt.Fprintf(w, "\nMost tracked\n")
 		syms := make([]string, 0, len(s.Symbols))
 		for sym := range s.Symbols {
 			syms = append(syms, sym)
@@ -201,15 +201,15 @@ func print(w io.Writer, s stats, top int) {
 			if i == top {
 				break
 			}
-			fmt.Fprintf(w, "  %-12s %d\n", sym, s.Symbols[sym])
+			_, _ = fmt.Fprintf(w, "  %-12s %d\n", sym, s.Symbols[sym])
 		}
 	}
 
-	fmt.Fprintln(w)
+	_, _ = fmt.Fprintln(w)
 	tw := tabwriter.NewWriter(w, 0, 0, 2, ' ', 0)
-	fmt.Fprintln(tw, "ACCOUNT (hashed)\tSTOCKS\tLAST ADDED\tSYMBOL\tCREATED\tLAST EDIT\tLAST ACCESS")
+	_, _ = fmt.Fprintln(tw, "ACCOUNT (hashed)\tSTOCKS\tLAST ADDED\tSYMBOL\tCREATED\tLAST EDIT\tLAST ACCESS")
 	for _, a := range s.Accounts {
-		fmt.Fprintf(tw, "%s\t%d\t%s\t%s\t%s\t%s\t%s\n", a.Key, a.Stocks, day(a.LastAdded), orDash(a.LastSymbol), day(a.Created), day(a.LastSeen), day(a.LastAccess))
+		_, _ = fmt.Fprintf(tw, "%s\t%d\t%s\t%s\t%s\t%s\t%s\n", a.Key, a.Stocks, day(a.LastAdded), orDash(a.LastSymbol), day(a.Created), day(a.LastSeen), day(a.LastAccess))
 	}
 	_ = tw.Flush()
 }

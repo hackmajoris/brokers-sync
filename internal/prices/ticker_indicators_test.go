@@ -22,7 +22,7 @@ func fakeYahoo(t *testing.T, quoteType string, quoteFields ...string) (*yahoo.Cl
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch {
 		case r.URL.Path == "/v7/finance/quote":
-			fmt.Fprintf(w, `{"quoteResponse":{"result":[{"symbol":%q,"regularMarketPrice":100,"currency":"EUR","quoteType":%q%s}]}}`, r.URL.Query().Get("symbols"), quoteType, strings.Join(quoteFields, ""))
+			_, _ = fmt.Fprintf(w, `{"quoteResponse":{"result":[{"symbol":%q,"regularMarketPrice":100,"currency":"EUR","quoteType":%q%s}]}}`, r.URL.Query().Get("symbols"), quoteType, strings.Join(quoteFields, ""))
 		case strings.HasPrefix(r.URL.Path, "/v10/finance/quoteSummary/"):
 			m := r.URL.Query().Get("modules")
 			mu.Lock()
@@ -30,11 +30,11 @@ func fakeYahoo(t *testing.T, quoteType string, quoteFields ...string) (*yahoo.Cl
 			mu.Unlock()
 			switch {
 			case strings.Contains(m, "fundProfile"):
-				fmt.Fprint(w, `{"quoteSummary":{"result":[{"fundProfile":{"feesExpensesInvestment":{"annualReportExpenseRatio":{"raw":0.0007}}}}]}}`)
+				_, _ = fmt.Fprint(w, `{"quoteSummary":{"result":[{"fundProfile":{"feesExpensesInvestment":{"annualReportExpenseRatio":{"raw":0.0007}}}}]}}`)
 			case strings.Contains(m, "topHoldings"):
-				fmt.Fprint(w, `{"quoteSummary":{"result":[{"topHoldings":{"holdings":[{"symbol":"NVDA","holdingName":"NVIDIA","holdingPercent":{"raw":0.08}}]}}]}}`)
+				_, _ = fmt.Fprint(w, `{"quoteSummary":{"result":[{"topHoldings":{"holdings":[{"symbol":"NVDA","holdingName":"NVIDIA","holdingPercent":{"raw":0.08}}]}}]}}`)
 			default:
-				fmt.Fprint(w, `{"quoteSummary":{"result":[{}]}}`)
+				_, _ = fmt.Fprint(w, `{"quoteSummary":{"result":[{}]}}`)
 			}
 		default:
 			http.NotFound(w, r)
