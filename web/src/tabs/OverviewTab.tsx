@@ -47,7 +47,7 @@ export function OverviewTab({ data, accent }: Props) {
   const bm = data.benchmarks
   const invested = bm?.investedSeries[bm.investedSeries.length - 1] ?? 0
   const roi = (v: number) => ((v - invested) / invested) * 100
-  const signed = (n: number, f: (v: number) => string) => `${n >= 0 ? "+" : "−"}${f(Math.abs(n))}`
+  const signed = (n: number, f: (v: number) => string) => `${n >= 0 ? "+" : ""}${f(n)}`
 
   const periodRows = [
     { label: "All Time", d: data.allTime },

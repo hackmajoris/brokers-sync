@@ -39,5 +39,6 @@ type Transaction struct {
 	BrokerPnL  float64 // broker-reported realized P&L for sells (0 = not provided)
 	Liquidate  bool    // sell closes the ENTIRE remaining position (delisting write-off; stated Quantity unreliable)
 	PositionID string  // broker position a BUY/TRANSFER_IN opens (XTB); links a carried-in lot to its real BUY in an overlapping export
+	Reconciled bool    // TRANSFER_OUT/IN paired with its other end by ledger.ReconcileTransfers
 	Notes      string
 }

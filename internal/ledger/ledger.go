@@ -50,12 +50,13 @@ type RealizedTx struct {
 // amount when ReconcileTransfers found a match (so both ends of the same
 // transfer agree), else the FIFO cost basis of the removed lots.
 type TransferTx struct {
-	Date     time.Time
-	Symbol   string
-	Broker   string
-	Currency string
-	Quantity float64
-	Value    float64 // positive
+	Date       time.Time
+	Symbol     string
+	Broker     string
+	Currency   string
+	Quantity   float64
+	Value      float64 // positive
+	Reconciled bool    // other end of the same transfer is in the ledger (see ReconcileTransfers)
 }
 
 // Ledger processes transactions in chronological order and tracks:
@@ -260,12 +261,13 @@ func (l *Ledger) transferOut(tx model.Transaction) {
 	}
 
 	l.TransfersOut = append(l.TransfersOut, TransferTx{
-		Date:     tx.Date,
-		Symbol:   tx.Symbol,
-		Broker:   tx.Broker,
-		Currency: tx.Currency,
-		Quantity: tx.Quantity,
-		Value:    value,
+		Date:       tx.Date,
+		Symbol:     tx.Symbol,
+		Broker:     tx.Broker,
+		Currency:   tx.Currency,
+		Quantity:   tx.Quantity,
+		Value:      value,
+		Reconciled: tx.Reconciled,
 	})
 }
 
@@ -289,12 +291,13 @@ func (l *Ledger) transferIn(tx model.Transaction) {
 	p.TotalCost += tx.Net
 
 	l.TransfersIn = append(l.TransfersIn, TransferTx{
-		Date:     tx.Date,
-		Symbol:   tx.Symbol,
-		Broker:   tx.Broker,
-		Currency: tx.Currency,
-		Quantity: tx.Quantity,
-		Value:    tx.Net,
+		Date:       tx.Date,
+		Symbol:     tx.Symbol,
+		Broker:     tx.Broker,
+		Currency:   tx.Currency,
+		Quantity:   tx.Quantity,
+		Value:      tx.Net,
+		Reconciled: tx.Reconciled,
 	})
 }
 

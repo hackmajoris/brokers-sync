@@ -66,7 +66,9 @@ func ReconcileTransfers(txs []model.Transaction) []model.Transaction {
 		}
 		if best >= 0 {
 			cands[best].used = true
-			in := out[cands[best].idx]
+			in := &out[cands[best].idx]
+			in.Reconciled = true
+			tx.Reconciled = true
 			tx.Net = in.Net
 			tx.Currency = in.Currency
 		}

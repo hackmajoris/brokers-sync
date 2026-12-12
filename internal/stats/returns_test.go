@@ -239,6 +239,26 @@ func TestBenchmarkFlows_OwnBrokerTransferNetsOut(t *testing.T) {
 	near(t, "net invested equals the deposit only", flows[0].Amount, 450, 1e-6)
 }
 
+// Only transfers ReconcileTransfers paired are the user's own money moving
+// between brokers. An OUT and an IN that merely look alike (same symbol,
+// quantity and value) but are months apart are separate events: shares that
+// left the user's brokers and shares that arrived from outside. Dropping them
+// would hide both the withdrawal and the new money from the replay.
+func TestBenchmarkFlows_UnreconciledLookalikeTransfersKept(t *testing.T) {
+	flows := benchmarkFlowsFor([]model.Transaction{
+		{Date: d("2025-01-01"), Broker: "revolut", Type: model.TxTransferIn, Symbol: "AAPL", Currency: "USD", Quantity: 2, Net: 500},
+		{Date: d("2025-02-01"), Broker: "revolut", Type: model.TxTransferOut, Symbol: "AAPL", Currency: "USD", Quantity: 2, Net: 640},
+		{Date: d("2025-06-01"), Broker: "ibkr", Type: model.TxTransferIn, Symbol: "AAPL", Currency: "USD", Quantity: 2, Net: 640},
+	}, nil)
+
+	if len(flows) != 3 {
+		t.Fatalf("got %d flows, want all 3 transfers: %+v", len(flows), flows)
+	}
+	near(t, "first transfer in", flows[0].Amount, 500, 1e-9)
+	near(t, "unreconciled transfer out", flows[1].Amount, -640, 1e-9)
+	near(t, "unreconciled transfer in", flows[2].Amount, 640, 1e-9)
+}
+
 // The replay clamps units at zero, so a withdrawal processed before a same-day
 // deposit would be lost. Sorting by date must keep same-day flows in statement
 // order.

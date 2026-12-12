@@ -52,6 +52,13 @@ export function MultiLineChart({
       ]
     : []
 
+  const xTicks = (
+    chartDefaults.scales as Record<
+      string,
+      { ticks: { color: string; font: { size: number; family: string } } }
+    >
+  )["x"].ticks
+
   const ref = useChart<ChartType>({
     type: "line",
     data: { labels, datasets: [...lineDatasets, ...endPointDatasets] },
@@ -64,8 +71,8 @@ export function MultiLineChart({
           display: true,
           position: "bottom",
           labels: {
-            color: "rgba(238,238,248,0.55)",
-            font: { size: 10, family: "DM Sans" },
+            color: xTicks.color,
+            font: xTicks.font,
             boxWidth: 10,
             boxHeight: 2,
           },

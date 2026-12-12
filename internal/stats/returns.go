@@ -1,7 +1,6 @@
 package stats
 
 import (
-	"math"
 	"sort"
 	"time"
 
@@ -28,8 +27,8 @@ type CashFlow struct {
 // (negative) their brokers, in base currency at today's fxRates, ordered by
 // date. Transfers count at their ledger value so positions carried in from
 // another broker are treated as invested money. A transfer between two of the
-// user's own brokers (an OUT reconciled with an IN of the same symbol, quantity
-// and value) is dropped: the money never left, and replaying the OUT before the
+// user's own brokers (an OUT and IN paired by ledger.ReconcileTransfers) is
+// dropped: the money never left, and replaying the OUT before the
 // IN could sell more index units than held. Trades, dividends and fees are not
 // flows.
 func BenchmarkFlows(l *ledger.Ledger, txs []model.Transaction, fxRates map[string]float64) []CashFlow {
@@ -39,23 +38,13 @@ func BenchmarkFlows(l *ledger.Ledger, txs []model.Transaction, fxRates map[strin
 			flows = append(flows, CashFlow{Date: tx.Date, Amount: toBase(tx.Net, tx.Currency, fxRates)})
 		}
 	}
-	inMatched := make([]bool, len(l.TransfersIn))
-	outMatched := make([]bool, len(l.TransfersOut))
-	for oi, o := range l.TransfersOut {
-		for ii, in := range l.TransfersIn {
-			if !inMatched[ii] && in.Symbol == o.Symbol && in.Currency == o.Currency && in.Value == o.Value && math.Abs(in.Quantity-o.Quantity) < 1e-6 {
-				inMatched[ii], outMatched[oi] = true, true
-				break
-			}
-		}
-	}
-	for i, t := range l.TransfersIn {
-		if !inMatched[i] {
+	for _, t := range l.TransfersIn {
+		if !t.Reconciled {
 			flows = append(flows, CashFlow{Date: t.Date, Amount: toBase(t.Value, t.Currency, fxRates)})
 		}
 	}
-	for i, t := range l.TransfersOut {
-		if !outMatched[i] {
+	for _, t := range l.TransfersOut {
+		if !t.Reconciled {
 			flows = append(flows, CashFlow{Date: t.Date, Amount: -toBase(t.Value, t.Currency, fxRates)})
 		}
 	}
