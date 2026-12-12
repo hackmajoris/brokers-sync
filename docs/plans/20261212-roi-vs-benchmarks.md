@@ -53,7 +53,7 @@
   - `Value` = units × latest close.
   - monthly: months `YYYY-MM` from first flow's month to `now`'s month; value = units held at month end × last close in that month; `nil` when no candle exists up to that month end.
   - `Invested`: cumulative flow sum at each month end. It keeps the full withdrawal even when the replay clamp triggers (expected; documented in a test name).
-- `benchmarks.RangeFor(first, now time.Time) string`: smallest of `1y, 2y, 5y, 10y, max` covering `first`.
+- `benchmarks.RangeFor(first, now time.Time) string`: smallest of `1y, 2y, 5y, 10y` covering `first`, capped at `10y` (bar spacing for `max` unverified, see Task 2).
 - Report field (`Benchmarks *output.Benchmarks \`json:"benchmarks,omitempty"\``):
   ```json
   "benchmarks": {
@@ -90,16 +90,16 @@
 - Create: `internal/benchmarks/replay.go`
 - Create: `internal/benchmarks/replay_test.go`
 
-- [ ] ⚠️ verify Yahoo bar spacing for `range=10y` and `range=max` with `interval=1d` on `^GSPC`, `^IXIC`, `VWCE.DE` (daily bars expected); if `max` returns coarser bars, cap `RangeFor` at `10y` and note it here
-- [ ] create `internal/benchmarks` with `Indices` (`[]Index{Symbol, Label}`: ^GSPC "S&P 500", ^IXIC "Nasdaq", VWCE.DE "VWCE"), `Result{Value float64; Months []string; Invested []float64; Series []*float64}` and `Replay`
-- [ ] implement close-on-or-after lookup (date rule above), unit accumulation with withdrawal clamp, monthly and invested series
-- [ ] add `RangeFor(first, now time.Time) string`
-- [ ] write tests: deposit 1000 at close 100, latest 120 → value 1200; deposit on a day with a candle uses that day's close
-- [ ] write tests: Saturday deposit uses Monday's close, not Friday's (no look-back bias)
-- [ ] write tests: withdrawal larger than holdings → 0 units, never negative; invested series still includes the full withdrawal
-- [ ] write tests: flow before first candle buys at first available close; months before data are `nil`
-- [ ] write tests: months/invested/series aligned and month-end values correct; `RangeFor` boundaries
-- [ ] run `make test` - must pass before task 3
+- [x] ⚠️ verify Yahoo bar spacing for `range=10y` and `range=max` with `interval=1d` on `^GSPC`, `^IXIC`, `VWCE.DE` (daily bars expected); if `max` returns coarser bars, cap `RangeFor` at `10y` and note it here — ⚠️ not verified: network access was denied in the execution environment. Applied fallback: `RangeFor` capped at `10y` (no `max`). Flows older than 10y buy at the first available close. Daily spacing for `10y` is also unverified.
+- [x] create `internal/benchmarks` with `Indices` (`[]Index{Symbol, Label}`: ^GSPC "S&P 500", ^IXIC "Nasdaq", VWCE.DE "VWCE"), `Result{Value float64; Months []string; Invested []float64; Series []*float64}` and `Replay`
+- [x] implement close-on-or-after lookup (date rule above), unit accumulation with withdrawal clamp, monthly and invested series
+- [x] add `RangeFor(first, now time.Time) string`
+- [x] write tests: deposit 1000 at close 100, latest 120 → value 1200; deposit on a day with a candle uses that day's close
+- [x] write tests: Saturday deposit uses Monday's close, not Friday's (no look-back bias)
+- [x] write tests: withdrawal larger than holdings → 0 units, never negative; invested series still includes the full withdrawal
+- [x] write tests: flow before first candle buys at first available close; months before data are `nil`
+- [x] write tests: months/invested/series aligned and month-end values correct; `RangeFor` boundaries
+- [x] run `make test` - must pass before task 3
 
 ### Task 3: Report field
 
