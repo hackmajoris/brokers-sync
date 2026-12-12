@@ -2,6 +2,8 @@ AWS_PROFILE  ?= hackmajoris-aws
 AWS_REGION   ?= eu-central-1
 # Empty AWS_PROFILE (e.g. in CI) → no --profile flag; OIDC/env credentials are used instead.
 PROFILE_ARG   = $(if $(AWS_PROFILE),--profile $(AWS_PROFILE))
+# make >= 4.4 exports command-line vars to $(shell); an empty AWS_PROFILE there breaks the aws CLI.
+unexport AWS_PROFILE
 AWS_ACCOUNT  ?= $(shell aws sts get-caller-identity $(PROFILE_ARG) --query Account --output text)
 
 .DEFAULT_GOAL := help
