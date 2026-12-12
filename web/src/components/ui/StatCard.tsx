@@ -3,9 +3,10 @@ interface StatCardProps {
   value: string
   sub?: string
   valueColor?: string
+  subColor?: string
 }
 
-export function StatCard({ label, value, sub, valueColor }: StatCardProps) {
+export function StatCard({ label, value, sub, valueColor, subColor }: StatCardProps) {
   return (
     <div
       style={{
@@ -39,7 +40,7 @@ export function StatCard({ label, value, sub, valueColor }: StatCardProps) {
       >
         {value}
       </div>
-      {sub && <div style={{ fontSize: 11, color: "#888888" }}>{sub}</div>}
+      {sub && <div style={{ fontSize: 11, color: subColor ?? "#888888" }}>{sub}</div>}
     </div>
   )
 }

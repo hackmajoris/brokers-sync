@@ -5,9 +5,16 @@ import { BROKER_COLORS, BROKER_LABELS } from "../constants"
 import { BarChart } from "../components/charts/BarChart"
 import { DonutChart } from "../components/charts/DonutChart"
 import { HorizBar } from "../components/charts/HorizBar"
+import { MultiLineChart } from "../components/charts/MultiLineChart"
 import { StatCard } from "../components/ui/StatCard"
 import { SectionLabel } from "../components/ui/SectionLabel"
 import { BrokerPill } from "../components/ui/BrokerPill"
+import { InfoTooltip } from "../components/ui/InfoTooltip"
+
+const BENCHMARK_COLORS = ["#60a5fa", "#a78bfa", "#fbbf24"]
+
+const BENCHMARK_INFO =
+  "Every deposit and withdrawal, plus transfers in/out at cost, replayed into each index on its own date. FX moves are ignored: flows are converted at today's rates. S&P 500 and Nasdaq are price indices (no dividends); VWCE is accumulating, so it includes them."
 
 interface Props {
   data: PortfolioData
@@ -36,6 +43,11 @@ export function OverviewTab({ data, accent }: Props) {
     year: y.label.slice(2),
     val: chartMode === "gainPct" ? y.gainPct : y.rPnl,
   }))
+
+  const bm = data.benchmarks
+  const invested = bm?.investedSeries[bm.investedSeries.length - 1] ?? 0
+  const roi = (v: number) => (invested > 0 ? ((v - invested) / invested) * 100 : 0)
+  const signed = (n: number, f: (v: number) => string) => `${n >= 0 ? "+" : "−"}${f(Math.abs(n))}`
 
   const periodRows = [
     { label: "All Time", d: data.allTime },
@@ -195,6 +207,62 @@ export function OverviewTab({ data, accent }: Props) {
           </div>
         </div>
       </div>
+
+      {bm && (
+        <div
+          style={{
+            background: "#090f1c",
+            borderRadius: 10,
+            padding: "16px 18px",
+            border: "1px solid #161f31",
+            minWidth: 0,
+            overflow: "hidden",
+          }}
+        >
+          <SectionLabel>
+            <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+              ROI vs Benchmarks
+              <InfoTooltip text={BENCHMARK_INFO} />
+            </span>
+          </SectionLabel>
+          <div
+            style={{
+              display: "grid",
+              gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
+              gap: 10,
+              marginBottom: 14,
+            }}
+          >
+            {bm.indices.map((idx) => {
+              const gap = idx.value - totalAmount
+              const pts = roi(idx.value) - roi(totalAmount)
+              return (
+                <StatCard
+                  key={idx.symbol}
+                  label={idx.label}
+                  value={fmtCurrency(idx.value, data.baseCurrency)}
+                  sub={`you ${fmtCurrency(totalAmount, data.baseCurrency)} · ${signed(gap, (v) => fmtCurrency(v, data.baseCurrency))} · ${signed(pts, (v) => fmt(v, 1))} pts`}
+                  subColor={gap > 0 ? "#f87171" : "#34d399"}
+                />
+              )
+            })}
+          </div>
+          <MultiLineChart
+            labels={bm.months}
+            series={[
+              ...bm.indices.map((idx, i) => ({
+                label: idx.label,
+                data: bm.series[idx.symbol] ?? [],
+                color: BENCHMARK_COLORS[i % BENCHMARK_COLORS.length]!,
+              })),
+              { label: "Invested", data: bm.investedSeries, color: "#8b8fa3", dashed: true },
+            ]}
+            endPoint={{ label: "You (today)", value: totalAmount, color: accent }}
+            height={220}
+            formatValue={(v) => fmtK(v, data.baseCurrency)}
+          />
+        </div>
+      )}
 
       {/* Period summary + broker perf */}
       <div className="grid-2">

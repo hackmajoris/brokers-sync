@@ -59,7 +59,8 @@ function scaleBroker(b: RawBroker): RawBroker {
 }
 
 export function loadMockPortfolio(): PortfolioData {
-  const mock = rawMock as RawPortfolio
+  const { benchmarks, ...rest } = rawMock
+  const mock: RawPortfolio = { ...(rest as RawPortfolio), benchmarks }
   const scaled: RawPortfolio = {
     ...mock,
     cash_balance: mock.cash_balance * SCALE,
@@ -80,6 +81,17 @@ export function loadMockPortfolio(): PortfolioData {
       tax_withheld: d.tax_withheld * SCALE,
       net: d.net * SCALE,
     })),
+    benchmarks: mock.benchmarks && {
+      ...mock.benchmarks,
+      indices: mock.benchmarks.indices.map((i) => ({ ...i, value: i.value * SCALE })),
+      invested_series: mock.benchmarks.invested_series.map((v) => v * SCALE),
+      series: Object.fromEntries(
+        Object.entries(mock.benchmarks.series).map(([k, vs]) => [
+          k,
+          vs.map((v) => (v != null ? v * SCALE : v)),
+        ]),
+      ),
+    },
   }
   return mapRawPortfolio(scaled)
 }

@@ -74,9 +74,9 @@ export function MultiLineChart({
         },
         tooltip: {
           ...((chartDefaults.plugins as Record<string, unknown>)["tooltip"] as object),
-          filter: (item: TooltipItem<"line">) => item.parsed.y != null,
+          filter: (item: TooltipItem<ChartType>) => item.raw != null,
           callbacks: {
-            label: (ctx: TooltipItem<"line">) => `${ctx.dataset.label}: ${fmt(ctx.parsed.y ?? 0)}`,
+            label: (ctx: TooltipItem<ChartType>) => `${ctx.dataset.label}: ${fmt(Number(ctx.raw))}`,
           },
         },
       },

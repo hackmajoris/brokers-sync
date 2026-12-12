@@ -144,13 +144,16 @@
 - Modify: `web/src/components/ui/StatCard.tsx`
 - Modify: `web/src/services/mockService.ts`
 - Modify: `web/mock.json`
+- ➕ Modify: `web/src/components/charts/MultiLineChart.tsx` (Task 5 type fix, see below)
 
-- [ ] add optional `subColor` prop to `StatCard` (defaults to current `#888888`)
-- [ ] add section below "Annual Performance", hidden when `data.benchmarks` absent: `SectionLabel` + `InfoTooltip` (deposits/withdrawals and transfers at cost replayed on their dates; FX ignored; price indices exclude dividends, VWCE includes them)
-- [ ] 3 `StatCard`s: value = index now; sub = `you $X · ±$gap · ±N pts` using `totalAmount` and last invested value; `subColor` red when index ahead, green when user ahead
-- [ ] `MultiLineChart` with index lines, dashed invested line, "you (today)" point (`totalAmount`) at the last month
-- [ ] add `benchmarks` block to `web/mock.json` and scale `indices[].value`, `invested_series`, `series` by `SCALE` in `mockService.ts` so demo gaps stay consistent
-- [ ] run `make check-web` and `make build-web` - must pass before task 7
+- [x] add optional `subColor` prop to `StatCard` (defaults to current `#888888`)
+- [x] add section below "Annual Performance", hidden when `data.benchmarks` absent: `SectionLabel` + `InfoTooltip` (deposits/withdrawals and transfers at cost replayed on their dates; FX ignored; price indices exclude dividends, VWCE includes them)
+- [x] 3 `StatCard`s: value = index now; sub = `you $X · ±$gap · ±N pts` using `totalAmount` and last invested value; `subColor` red when index ahead, green when user ahead
+- [x] `MultiLineChart` with index lines, dashed invested line, "you (today)" point (`totalAmount`) at the last month
+- [x] add `benchmarks` block to `web/mock.json` and scale `indices[].value`, `invested_series`, `series` by `SCALE` in `mockService.ts` so demo gaps stay consistent
+- [x] run `make check-web` and `make build-web` - must pass before task 7
+- [x] ➕ ⚠️ fix `MultiLineChart` tooltip callback types: once the component was imported, `tsc`/`vp check` rejected `TooltipItem<"line">` against `useChart<ChartType>`; callbacks now take `TooltipItem<ChartType>` and read `raw`
+- [x] ➕ `mockService`: `benchmarks` split out of the `rawMock as RawPortfolio` cast (the JSON `series` object is not comparable with `Record<string, ...>`), then reattached with a checked assignment
 
 ### Task 7: Verify acceptance criteria
 - [ ] verify all requirements from Overview are implemented
