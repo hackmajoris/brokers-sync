@@ -2,6 +2,27 @@
 
 Release notes for each version, newest first. Generated from GitHub releases.
 
+## [v0.23.0] - 2026-12-12
+
+**New Features**
+- overview ROI vs benchmarks section and mock data 448d2c6
+- web benchmarks types, mapping and MultiLineChart 63cd601
+- server wiring for benchmarks ed5d0e5
+- benchmarks report field 82c6074
+- index replay core for benchmarks 7683393
+- benchmark cash flows from ledger and transactions 84e789a
+
+**Improvements**
+- complete roi vs benchmarks plan 36c5428
+- verify roi vs benchmarks acceptance criteria 0c9acd5
+- fix errcheck lint findings cfd6e87
+- add roi vs benchmarks implementation plan a146c58
+
+**Bug Fixes**
+- address code smells findings f410453
+- info tooltip clipped by overflow containers and off-screen de8a6b2
+- address code review findings 5221ed4
+
 ## [v0.22.3] - 2026-12-12
 
 **Bug Fixes**
