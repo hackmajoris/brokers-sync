@@ -2,6 +2,11 @@
 
 Release notes for each version, newest first. Generated from GitHub releases.
 
+## [v0.22.3] - 2026-12-12
+
+**Bug Fixes**
+- ci aws profile on make 4.4 77bfa3a
+
 ## [v0.22.2] - 2026-12-12
 
 **Bug Fixes**
