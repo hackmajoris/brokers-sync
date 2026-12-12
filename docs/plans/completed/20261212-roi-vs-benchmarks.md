@@ -163,8 +163,8 @@
 - [x] run `make lint` and `make check-web` — lint 0 issues, check-web passed; `make build-web` also passed
 
 ### Task 8: [Final] Update documentation
-- [ ] update CLAUDE.md only if a new pattern was introduced
-- [ ] move this plan to `docs/plans/completed/`
+- [x] update CLAUDE.md only if a new pattern was introduced (unchanged: CLAUDE.md holds only generic working rules; benchmarks reuse existing report/mapping/chart patterns)
+- [x] move this plan to `docs/plans/completed/` (moved via git mv)
 
 ## Post-Completion
 *Items requiring manual intervention or external systems - no checkboxes, informational only*
