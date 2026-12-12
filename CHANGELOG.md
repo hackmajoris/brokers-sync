@@ -2,6 +2,11 @@
 
 Release notes for each version, newest first. Generated from GitHub releases.
 
+## [v0.22.2] - 2026-12-12
+
+**Bug Fixes**
+- dedup for xtb possitions 22e4f32
+
 ## [v0.22.1] - 2026-10-17
 
 **Improvements**
