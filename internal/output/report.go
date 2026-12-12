@@ -6,6 +6,7 @@ import (
 	"sort"
 	"time"
 
+	"brokers-sync/internal/benchmarks"
 	"brokers-sync/internal/ledger"
 	"brokers-sync/internal/model"
 	"brokers-sync/internal/stats"
@@ -26,6 +27,38 @@ type Report struct {
 	DividendsBySymbol []stats.DividendBySymbol `json:"dividends_by_symbol"`
 	DividendsByMonth  []stats.MonthDividend    `json:"dividends_by_month"`
 	Transactions      []TxRow                  `json:"transactions"`
+	Benchmarks        *Benchmarks              `json:"benchmarks,omitempty"`
+}
+
+// Benchmarks holds index replays aligned on Months; Series is keyed by index symbol.
+type Benchmarks struct {
+	Indices        []BenchmarkIndex      `json:"indices"`
+	Months         []string              `json:"months"`
+	InvestedSeries []float64             `json:"invested_series"`
+	Series         map[string][]*float64 `json:"series"`
+}
+
+type BenchmarkIndex struct {
+	Symbol string  `json:"symbol"`
+	Label  string  `json:"label"`
+	Value  float64 `json:"value"`
+}
+
+// BuildBenchmarks orders results by benchmarks.Indices, skipping symbols without a result.
+func BuildBenchmarks(results map[string]benchmarks.Result) *Benchmarks {
+	var b *Benchmarks
+	for _, idx := range benchmarks.Indices {
+		r, ok := results[idx.Symbol]
+		if !ok {
+			continue
+		}
+		if b == nil {
+			b = &Benchmarks{Months: r.Months, InvestedSeries: r.Invested, Series: map[string][]*float64{}}
+		}
+		b.Indices = append(b.Indices, BenchmarkIndex{Symbol: idx.Symbol, Label: idx.Label, Value: r.Value})
+		b.Series[idx.Symbol] = r.Series
+	}
+	return b
 }
 
 // TxRow is a single ledger transaction in its broker's native currency (no FX conversion).

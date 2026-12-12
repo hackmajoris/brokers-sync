@@ -107,11 +107,11 @@
 - Modify: `internal/output/report.go`
 - Create: `internal/output/report_test.go` (if no existing test file)
 
-- [ ] add `Benchmarks` / `BenchmarkIndex` structs and `Benchmarks *Benchmarks \`json:"benchmarks,omitempty"\`` on `Report`
-- [ ] add `BuildBenchmarks(results map[string]benchmarks.Result) *Benchmarks`: loops `benchmarks.Indices` in order, skips missing symbols, takes months/invested from the first present result, returns nil when no results
-- [ ] write tests: JSON omits `benchmarks` when nil
-- [ ] write tests: missing index skipped while others keep order; nil when results empty
-- [ ] run `make test` - must pass before task 4
+- [x] add `Benchmarks` / `BenchmarkIndex` structs and `Benchmarks *Benchmarks \`json:"benchmarks,omitempty"\`` on `Report`
+- [x] add `BuildBenchmarks(results map[string]benchmarks.Result) *Benchmarks`: loops `benchmarks.Indices` in order, skips missing symbols, takes months/invested from the first present result, returns nil when no results
+- [x] write tests: JSON omits `benchmarks` when nil
+- [x] write tests: missing index skipped while others keep order; nil when results empty
+- [x] run `make test` - must pass before task 4
 
 ### Task 4: Server wiring
 
