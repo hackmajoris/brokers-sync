@@ -505,11 +505,7 @@ func handleUpload(w http.ResponseWriter, r *http.Request) {
 	}
 
 	report := output.Build(combinedStats, combinedLedger.Realized, brokerReports, txs)
-	flows, proceeds := stats.BenchmarkFlows(combinedLedger, txs, fxRates)
-	report.Benchmarks = buildBenchmarks(flows, time.Now(), prices.FetchHistory, logf)
-	if report.Benchmarks != nil {
-		report.Benchmarks.Proceeds = proceeds
-	}
+	report.Benchmarks = buildBenchmarks(stats.BenchmarkFlows(combinedLedger, txs, fxRates), time.Now(), prices.FetchHistory, logf)
 
 	sseEvent(w, map[string]any{"type": "done", "success": true, "report": report})
 }

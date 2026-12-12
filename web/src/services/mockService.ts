@@ -85,7 +85,6 @@ export function loadMockPortfolio(): PortfolioData {
       ...mock.benchmarks,
       indices: mock.benchmarks.indices.map((i) => ({ ...i, value: i.value * SCALE })),
       invested_series: mock.benchmarks.invested_series.map((v) => v * SCALE),
-      proceeds: mock.benchmarks.proceeds * SCALE,
       series: Object.fromEntries(
         Object.entries(mock.benchmarks.series).map(([k, vs]) => [
           k,

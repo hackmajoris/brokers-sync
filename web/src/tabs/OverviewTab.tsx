@@ -14,7 +14,7 @@ import { InfoTooltip } from "../components/ui/InfoTooltip"
 const BENCHMARK_COLORS = ["#60a5fa", "#a78bfa", "#fbbf24"]
 
 const BENCHMARK_INFO =
-  "Every purchase (and every position transferred in from outside your data, at cost) buys the index instead, on the same date at that day's index price, and is held until today. Sells are not replayed: your side is open positions now plus everything you got back from sells. Gains are on the total amount invested. Dividends are not counted on your side. FX moves are ignored: amounts are converted at today's rates. S&P 500 and Nasdaq are price indices; VWCE is accumulating."
+  "Every deposit and withdrawal, plus transfers in/out at cost (moves between your own brokers excluded), replayed into each index on its own date. FX moves are ignored: flows are converted at today's rates. S&P 500 and Nasdaq are price indices (no dividends); VWCE is accumulating, so it includes them."
 
 interface Props {
   data: PortfolioData
@@ -46,7 +46,6 @@ export function OverviewTab({ data, accent }: Props) {
 
   const bm = data.benchmarks
   const invested = bm?.investedSeries[bm.investedSeries.length - 1] ?? 0
-  const you = totalMV + (bm?.proceeds ?? 0)
   const roi = (v: number) => ((v - invested) / invested) * 100
   const signed = (n: number, f: (v: number) => string) => `${n >= 0 ? "+" : ""}${f(n)}`
   const cur = (v: number) => fmtCurrency(v, data.baseCurrency)
@@ -240,14 +239,15 @@ export function OverviewTab({ data, accent }: Props) {
             }}
           >
             {bm.indices.map((idx) => {
-              const diff = you - idx.value
-              const pts = invested > 0 ? signed(roi(you) - roi(idx.value), (v) => fmt(v, 1)) : "n/a"
+              const diff = totalAmount - idx.value
+              const pts =
+                invested > 0 ? signed(roi(totalAmount) - roi(idx.value), (v) => fmt(v, 1)) : "n/a"
               return (
                 <StatCard
                   key={idx.symbol}
                   label={idx.label}
                   value={gainText(idx.value)}
-                  sub={`you ${gainText(you)} · ${diff >= 0 ? "ahead" : "behind"} by ${cur(Math.abs(diff))} · ${pts} pts`}
+                  sub={`you ${gainText(totalAmount)} · ${diff >= 0 ? "ahead" : "behind"} by ${cur(Math.abs(diff))} · ${pts} pts`}
                   subColor={diff >= 0 ? "#34d399" : "#f87171"}
                 />
               )
@@ -263,7 +263,7 @@ export function OverviewTab({ data, accent }: Props) {
               })),
               { label: "Invested", data: bm.investedSeries, color: "#8b8fa3", dashed: true },
             ]}
-            endPoint={{ label: "You (today)", value: you, color: accent }}
+            endPoint={{ label: "You (today)", value: totalAmount, color: accent }}
             height={220}
             formatValue={(v) => fmtK(v, data.baseCurrency)}
           />

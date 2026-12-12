@@ -173,7 +173,6 @@ export interface RawBenchmarks {
   months: string[]
   invested_series: number[]
   series: Record<string, (number | null)[]>
-  proceeds: number
 }
 
 // ── Presentation model ────────────────────────────────────────────────────────
@@ -357,5 +356,4 @@ export interface Benchmarks {
   months: string[]
   investedSeries: number[]
   series: Record<string, (number | null)[]>
-  proceeds: number
 }
